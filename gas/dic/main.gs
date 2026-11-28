@@ -1,5 +1,8 @@
 'use strict'
 
+const SPREADSHEET_ID = '1FcDHFo8e_EB7aQLusXFuS5NGKqPVe2HjZgUoy-JLHo0'
+const SHEET_NAME = '新辞書'
+
 function doGet(e = {}) {
   const action = (e.parameter && e.parameter.action) || 'dic'
   switch (action) {
@@ -21,25 +24,40 @@ function getJSON (data) {
     .setMimeType(ContentService.MimeType.JSON)
 }
 
-// モロヘイヤのタグ辞書（related 形式）。旧 MAKOTO の MeCab 形式をやめるための出力
-// （pooza/mulukhiya-toot-proxy#4880）。判定は MecabRemoteDictionary#parse を移したもの。
-function getTags () {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet()
+// 新しいシート（読み・語・関連語）の行を返す。pooza/mulukhiya-toot-proxy#4953
+// 載っている行はすべてタグになる。絞り込みはしない。
+function getRows () {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME)
+  // ⚠ シートが無いことを黙って「0 件」にしない。
+  if (!sheet) throw new Error('sheet "' + SHEET_NAME + '" not found')
   const rows = sheet.getDataRange().getValues()
+  const keys = rows.splice(0, 1)[0].map(String)
+  // ⚠ 見出しを変えたときも「0 件」にしない。
+  ;['pronunciation', 'word', 'related_words'].forEach(key => {
+    if (!keys.includes(key)) throw new Error('column "' + key + '" not found')
+  })
+  return rows.map(row => {
+    const item = {}
+    keys.forEach((key, i) => { item[key] = String(row[i]).trim() })
+    return item
+  }).filter(item => item.word !== '')
+}
+
+function splitList (value) {
+  return value.split(',').map(v => v.trim()).filter(v => v !== '')
+}
+
+// モロヘイヤのタグ辞書（related 形式）。同じ語が 2 行あれば（読み違い）関連語をまとめる。
+function getTags () {
   const output = {}
-  rows.forEach(row => {
-    const classes = row.slice(4, 10)
-    if (!classes.includes('固有名詞')) return
-    if (classes.includes('姓') || classes.includes('名')) return
-    output[row[0]] = []
+  getRows().forEach(item => {
+    const related = splitList(item.related_words)
+    output[item.word] = [...new Set([...(output[item.word] || []), ...related])]
   })
   return getJSON(output)
 }
 
 function getByPronunciations () {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet()
-  // ⚠ このシートに見出しの行は無い。1 行目も語（捨てると pron.json から漏れる）。
-  const rows = sheet.getDataRange().getValues()
   const convertKana = v => {
     return v
       .replace(/[\r\n\t\s]+/g, '')
@@ -55,8 +73,8 @@ function getByPronunciations () {
   }
   const output = {}
 
-  rows.map(row => {
-    const item = {word: row[0], pronunciation: row[10]}
+  getRows().forEach(row => {
+    const item = {word: row.word, pronunciation: row.pronunciation}
     if (!item.pronunciation) return
     item.word = item.word.replace(/(?<![!?])!(?![!?])/g, '！')
     item.pronunciation = convertKana(item.pronunciation)
@@ -65,6 +83,7 @@ function getByPronunciations () {
   return getJSON(Object.values(output))
 }
 
+// 13 列の MeCab 形式（廃止予定）。外のサーバーが引いているので、古いシートのまま残す。
 function getDictionary () {
   const sheet = SpreadsheetApp.getActiveSpreadsheet()
   const rows = sheet.getDataRange().getValues()
