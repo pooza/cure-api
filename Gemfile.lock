@@ -242,7 +242,7 @@ GEM
       hashdiff (>= 0.4.0, < 2.0.0)
     yajl-ruby (1.4.3)
     zeitwerk (2.8.3)
-    zlib (3.2.4)
+    zlib (3.3.0)
 
 PLATFORMS
   arm64-darwin-25
