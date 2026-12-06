@@ -225,7 +225,7 @@ GEM
     temple (0.10.7)
     test-unit (3.7.8)
       power_assert
-    tilt (2.9.0)
+    tilt (2.10.0)
     time (0.5.0)
       date
     timecop (0.9.11)
