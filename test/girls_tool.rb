@@ -34,6 +34,21 @@ module CureAPI
       assert_equal('9/11', girl[:cast_birthday])
     end
 
+    def test_favorites
+      assert_equal(['歌'], @tool.exec(['girls', 'sword'])[:favorites])
+      assert_equal(['アイス'], @tool.exec(['girls', 'arcana'])[:favorites])
+      # ⚠ 古い GAS は `favorites` を返さない。空配列にそろえる。
+      assert_empty(@tool.exec(['girls', 'black'])[:favorites])
+    end
+
+    def test_columns_not_filled_yet
+      girl = @tool.exec(['girls', 'black'])
+
+      assert_nil(girl[:catchphrase])
+      assert_nil(girl[:color])
+      assert_nil(girl[:motif])
+    end
+
     def test_calendar
       result = @tool.exec(['girls', 'calendar'])
 
