@@ -31,6 +31,12 @@ function formatDate(val) {
   return (val.getMonth() + 1) + '/' + val.getDate()
 }
 
+// カンマ区切りのセルを配列にする（空白を除き、空の要素は捨てる）。空のセルは []。
+function splitList(val) {
+  if (!val) return []
+  return String(val).split(',').map(v => v.trim()).filter(v => v != '')
+}
+
 function girlsResponse() {
   const records = getRows()
   const output = records.map(record => {
@@ -43,6 +49,10 @@ function girlsResponse() {
       birthday: formatDate(record.birthday),
       cv_birthday: formatDate(record.cv_birthday),
       title: record.title || null,
+      favorites: splitList(record.favorites),
+      catchphrase: record.catchphrase || null,
+      color: record.color || null,
+      motif: record.motif || null,
     }
     return girl
   })

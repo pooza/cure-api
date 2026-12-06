@@ -14,6 +14,15 @@ module CureAPI
     def cast_birthday = @record[:cv_birthday]
     def title = @record[:title]
 
+    # 好きなもの（#400）。⚠ 全員ぶんは揃っていない — 空は「載せていない」で、「無い」ではない。
+    # ⚠ 古い GAS（列を足す前のデプロイ）は `favorites` を返さない。空配列にそろえる。
+    def favorites = Array(@record[:favorites])
+
+    # 名乗り・テーマカラー・モチーフ（#400）。⚠ 列だけ先に足した（2026-12-07）。空は nil。
+    def catchphrase = @record[:catchphrase].presence
+    def color = @record[:color].presence
+    def motif = @record[:motif].presence
+
     def girl_name = key
 
     def birthday?
@@ -33,6 +42,10 @@ module CureAPI
         birthday: birthday,
         cast_birthday: cast_birthday,
         title: title,
+        favorites: favorites,
+        catchphrase: catchphrase,
+        color: color,
+        motif: motif,
       }
     end
 
