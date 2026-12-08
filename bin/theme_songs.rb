@@ -33,6 +33,10 @@ module ThemeSongs
     'yes' => {page: 'Yes!プリキュア5', section: 'Yes!プリキュア5'},
     'yes_gogo' => {page: 'Yes!プリキュア5', section: 'Yes!プリキュア5GoGo!'},
     'tropical_rouge' => {page: 'トロピカル〜ジュ!プリキュア'},
+    'otona_2023' => {page: "キボウノチカラ〜オトナプリキュア'23〜"},
+    # ⚠ 第 2 期（MIRAI DAYS）の曲は第 1 期の記事の同じ節にあり、説明に「第2期」と書かれている。
+    'maho_girls' => {page: '魔法つかいプリキュア!', drop: /第2期(?:オープニング|エンディング|挿入歌)/},
+    'maho_girls_mirai_days' => {page: '魔法つかいプリキュア!', only: /第2期(?:オープニング|エンディング|挿入歌)/},
   }.freeze
 
   ROLES = {'オープニング' => 'OP', 'エンディング' => 'ED', '挿入歌' => '挿入歌'}.freeze
@@ -67,7 +71,11 @@ module ThemeSongs
   def clean(text)
     text = text.gsub(%r{<ref[^>]*/>}, '').gsub(%r{<ref[^>]*>.*?</ref>}m, '').gsub(/<!--.*?-->/m, '')
     text = text.gsub(/<[^>]+>/, '')
-    loop {break unless text.gsub!(/\{\{[^{}]*\}\}/, '')}
+    # ⚠ 中身が名前のテンプレート（`{{Vau|キュア・カルテット|link=1}}` など）は最初の引数を残す。
+    loop do
+      kept = text.gsub!(/\{\{(?:Vau|nobr)\|([^|{}]*)[^{}]*\}\}/, '\1')
+      break unless kept || text.gsub!(/\{\{[^{}]*\}\}/, '')
+    end
     text = text.gsub(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/, '\1').gsub("'''", '').gsub("''", '')
     return text.strip
   end
@@ -104,7 +112,8 @@ module ThemeSongs
       end
       next unless raw.match?(/\A:?;/)
       role = role_of(line.sub(/「.*/, '')) || role
-      next unless role && (matched = line.match(/「(.+?)」(.*)\z/))
+      # ⚠ 役割がまだ決まらない曲も拾う（説明の文で役割を書く記事がある → `attach_details`）。
+      next unless (matched = line.match(/「(.+?)」(.*)\z/))
       period = matched[2][/[（(]([^）)]*話[^）)]*)[）)]/, 1].to_s
       row = {'series' => key, 'role' => role, 'period' => period.strip, 'title' => matched[1].strip}
       rows.push(row.merge('singer' => ''))
@@ -114,19 +123,31 @@ module ThemeSongs
     return rows
   end
 
-  # 曲の行のあとに続く説明から歌い手を拾う（`歌 - …`・`歌：…`・`…による`）。
-  def attach_singers(rows, lines)
+  # 曲の行のあとに続く説明から、歌い手（`歌 - …`・`歌：…`・`…による`）を拾う。
+  # 見出しでも行頭でも役割が決まらなかった曲は、説明の文（「…によるオープニングテーマ」）から決める。
+  def attach_details(rows, lines)
     texts = lines.map {|line| clean(line)}
     rows.each do |row|
       index = texts.index {|text| text.include?("「#{row['title']}」")}
       next unless index
-      texts[(index + 1)..].each do |text|
-        break if next_song?(text)
-        next unless (singer = singer_in(text))
-        row['singer'] = singer
-        break
-      end
+      detail = texts[(index + 1)..].take_while {|text| !next_song?(text)}
+      row['detail'] = [texts[index], *detail].join("\n")
+      complete(row, detail)
     end
+    return rows.select {|row| row['role']}
+  end
+
+  def complete(row, detail)
+    row['singer'] = detail.lazy.filter_map {|text| singer_in(text)}.first.to_s
+    row['role'] ||= role_of(detail.join)
+    row['period'] = detail.join[/(第\d+話)挿入歌/, 1].to_s if row['period'].empty?
+    return row
+  end
+
+  # 1 本の記事の同じ節に 2 作品の曲があるとき、説明の語で振り分ける（`only` / `drop`）。
+  def pick(rows, article)
+    rows = rows.select {|row| row['detail'].to_s.match?(article[:only])} if article[:only]
+    rows = rows.reject {|row| row['detail'].to_s.match?(article[:drop])} if article[:drop]
     return rows
   end
 
@@ -157,7 +178,7 @@ module ThemeSongs
       article = ARTICLES.fetch(key, {page: entry['title'].unicode_normalize(:nfkc)})
       text = wikitext(article[:page], cache)
       lines = text ? theme_section(text, article[:section]) : []
-      found = attach_singers(parse(key, lines), lines)
+      found = pick(attach_details(parse(key, lines), lines), article)
       missing.push(key) if found.empty?
       found
     end
