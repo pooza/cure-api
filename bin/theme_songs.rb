@@ -103,7 +103,7 @@ module ThemeSongs
   def parse(key, lines)
     rows = []
     role = nil
-    lines.each do |raw|
+    lines.each_with_index do |raw, index|
       break if raw.match?(/\A===\s*音楽CD/)
       line = clean(raw)
       if raw.start_with?('=')
@@ -116,7 +116,7 @@ module ThemeSongs
       next unless (matched = line.match(/「(.+?)」(.*)\z/))
       period = matched[2][/[（(]([^）)]*話[^）)]*)[）)]/, 1].to_s
       row = {'series' => key, 'role' => role, 'period' => period.strip, 'title' => matched[1].strip}
-      rows.push(row.merge('singer' => ''))
+      rows.push(row.merge('singer' => '', 'line' => index))
     rescue => e
       warn "#{key}: #{e.message}"
     end
@@ -125,11 +125,13 @@ module ThemeSongs
 
   # 曲の行のあとに続く説明から、歌い手（`歌 - …`・`歌：…`・`…による`）を拾う。
   # 見出しでも行頭でも役割が決まらなかった曲は、説明の文（「…によるオープニングテーマ」）から決める。
+  #
+  # ⚠ 説明は `parse` が覚えた行（`line`）から読む。題で探し直すと、同じ題の曲が 2 回
+  # 出てくる節（話数で歌い手が違う版など）で、どの版にも最初の版の歌い手が付く。
   def attach_details(rows, lines)
     texts = lines.map {|line| clean(line)}
     rows.each do |row|
-      index = texts.index {|text| text.include?("「#{row['title']}」")}
-      next unless index
+      index = row.delete('line')
       detail = texts[(index + 1)..].take_while {|text| !next_song?(text)}
       row['detail'] = [texts[index], *detail].join("\n")
       complete(row, detail)
