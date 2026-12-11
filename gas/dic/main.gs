@@ -4,17 +4,18 @@ const SPREADSHEET_ID = '1FcDHFo8e_EB7aQLusXFuS5NGKqPVe2HjZgUoy-JLHo0'
 const SHEET_NAME = '新辞書'
 
 function doGet(e = {}) {
-  const action = (e.parameter && e.parameter.action) || 'dic'
+  const action = (e.parameter && e.parameter.action) || ''
   switch (action) {
     case 'tags':
       return getTags()
     case 'pron':
     case 'pronunciations':
       return getByPronunciations()
-    case 'dic':
-    case 'dictionary':
     default:
-      return getDictionary()
+      // ⚠ 既定の出力は置かない。`dic`（13 列の MeCab 形式）は 2026-12 に止めた
+      // （pooza/mulukhiya-toot-proxy#4953）。知らない値を別の形の辞書で黙って返すと、
+      // 古い利用者が壊れたことに気づけない。
+      return getJSON({error: 'unknown action: ' + action})
   }
 }
 
@@ -81,17 +82,4 @@ function getByPronunciations () {
     output[fnv1a(JSON.stringify(item))] = item
   })
   return getJSON(Object.values(output))
-}
-
-// 13 列の MeCab 形式（廃止予定）。外のサーバーが引いているので、古いシートのまま残す。
-function getDictionary () {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet()
-  const rows = sheet.getDataRange().getValues()
-  const output = []
-  rows.map(row => {
-    const item = []
-    row.map((val, i) => item.push(val))
-    output.push(item)
-  })
-  return getJSON(output)
 }
