@@ -6,12 +6,13 @@ rubicureライブラリはRubyの実装としての正しさを追求してい�
 
 ## データソース
 
-- girls / series / singers でそれぞれ別のGoogle Spreadsheetを使用
+- girls / series / singers / themes でそれぞれ別のGoogle Spreadsheetを使用
   - [girls用スプレッドシート](https://docs.google.com/spreadsheets/d/1Tba5B-l2zwLkYs-SRhI_whKHNY86CYmlIp_Xu6WPILk/edit)
   - [series用スプレッドシート](https://docs.google.com/spreadsheets/d/1BLJXOFMqayF75-sVLJY56XwnNhmyck_RGRLWKm3wXB4/edit)
   - [singers用スプレッドシート（プリキュア歌手辞書）](https://docs.google.com/spreadsheets/d/1ZAtmhHN5mTsmRUB5yekBDEHC6G5fw8vWvCp14vkSNB8/edit)
+  - [themes用スプレッドシート（プリキュア主題歌一覧）](https://docs.google.com/spreadsheets/d/1YUdr4i9WojtRXKxOMi47Aa5VhyeezVUfPoYIfFkKfvY/edit)
 - GAS (Google Apps Script) でJSON APIとして公開
-- GASのコードは `gas/girls/`, `gas/series/`, `gas/singers/` で管理し、claspでデプロイ
+- GASのコードは `gas/girls/`, `gas/series/`, `gas/singers/`, `gas/themes/` で管理し、claspでデプロイ
 - Rakeタスクでpush/deployが可能:
   - `rake clasp:girls:push` / `rake clasp:series:push` / `rake clasp:singers:push` — コードをpush
   - `rake clasp:girls:deploy` / `rake clasp:series:deploy` / `rake clasp:singers:deploy` — push後にdeploy
@@ -137,18 +138,19 @@ sudo service cure_api_puma restart   # gomander
 
 ⚠⚠ **表記の揺れは `Datasource.normalize_name` が吸収する。**スプレッドシートは「宮本 佳那子」のように姓名の間に空白を持つが、iTunes 由来の曲データの名義は「宮本佳那子」。NFKC 正規化して空白を落として比較する。**利用側でそれぞれ正規化を書かせない。**
 
-### 主題歌・挿入歌（作るところ・#445）
+### themesスプレッドシート（プリキュア主題歌一覧・#445）
 
-作品ごとの主題歌と挿入歌。⚠ **スプレッドシートはまだ無い**（下書きをオーナーがレビューしてから作る）。
+作品ごとの主題歌と挿入歌（2026-12-20 に 25 作品・166 行で作った）。シート名は `主題歌`。
 
 | カラム | 内容 |
 |---|---|
 | `series` | 作品の key (例: `dokidoki`) |
 | `role` | `OP` / `ED` / `挿入歌`（映画の主題歌は後から） |
-| `period` | 使われた話数（記事の表記のまま・例: `第27話 - 第49話`）。無ければ空 |
+| `period` | 使われた話数（記事の表記のまま・例: `第27話 - 第49話`）。無ければ空。`多くの回`・`毎回の変身シーン` のように言葉で書く行もある |
 | `title` | 曲名 |
 | `singer` | 歌（記事の表記のまま） |
 
+- 劇中で歌の無い演奏だけが流れた曲も載せる。`title` の末尾に `（インストゥルメンタル）` を付け、`singer` は元の曲の人
 - 1 曲が複数の役割を持つときは行を分ける（TV の ED が挿入歌にも使われた、など）
 - 🔴 **出典は日本語版ウィキペディアの各作品の記事**（「主題歌」の節）。曲名と役割は事実の一覧で著作物ではないが、出典として記す
 - **下書きは `bin/theme_songs.rb` が作る**（アプリを起こさない・標準ライブラリだけ）
@@ -183,6 +185,11 @@ sudo service cure_api_puma restart   # gomander
 
 - `?action=singers`（既定） — 全歌手データ (JSON配列、`name` と `members` と `nicknames`)
 - `?action=index` — 歌手名の配列
+
+### themes (`gas/themes/`)
+
+- 全主題歌・挿入歌のデータ (JSON配列、列の名前のまま)。パラメータは見ない
+- cure-api の口は `/themes`（全部）と `/themes/:series`（作品の key で絞る）。⚠ **作品はあるが曲がまだ無ければ空配列、作品が無ければ 404**
 
 ## 新しいスプレッドシートを足すとき
 

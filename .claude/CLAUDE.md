@@ -115,6 +115,8 @@ sudo service cure_api_puma restart
 | `/singers` | すべてのプリキュア歌手 | JSON |
 | `/singers/index` | プリキュア歌手名の一覧 | JSON |
 | `/singers/:name` | 指定した歌手 | JSON |
+| `/themes` | すべての主題歌・挿入歌 | JSON |
+| `/themes/:series` | 指定したシリーズの主題歌・挿入歌 | JSON |
 | `/cast/calendar` | キャストの誕生日カレンダー | iCalendar |
 
 ## ディレクトリ構成
@@ -141,6 +143,7 @@ gas/
   girls/           # GAS ソース (clasp 管理)
   series/          # GAS ソース (clasp 管理)
   singers/         # GAS ソース (clasp 管理)
+  themes/          # GAS ソース (clasp 管理)
 docs/
   datasource-design.md  # rubicure gem 脱却の設計メモ・データソース仕様
 ```

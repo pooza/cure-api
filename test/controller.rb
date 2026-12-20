@@ -14,6 +14,7 @@ module CureAPI
     include WebMock::API
 
     URL = 'https://script.google.test/macros/s/singers/exec'.freeze
+    THEMES_URL = 'https://script.google.test/macros/s/themes/exec'.freeze
     GIRLS_URL = 'https://script.google.test/macros/s/girls/exec'.freeze
 
     def app
@@ -37,7 +38,7 @@ module CureAPI
     end
 
     def reset_cache
-      [:@singers, :@girls].each do |name|
+      [:@singers, :@girls, :@series, :@themes].each do |name|
         Datasource.instance.instance_variable_set(name, nil)
       end
     end
@@ -82,6 +83,24 @@ module CureAPI
 
       assert_equal(200, last_response.status)
       assert_equal(['宮本 佳那子'], JSON.parse(last_response.body))
+    end
+
+    def test_themes
+      config['/gas/themes/url'] = THEMES_URL
+      stub_request(:get, "#{THEMES_URL}?action=themes")
+        .to_return(body: [{'series' => 'dokidoki', 'role' => 'ED', 'title' => 'ラブリンク'}].to_json,
+          headers: {'Content-Type' => 'application/json'})
+      stub_request(:get, GasStub.url('series'))
+        .to_return(body: [{'key' => 'dokidoki', 'series' => 'ドキドキ！プリキュア'}].to_json,
+          headers: {'Content-Type' => 'application/json'})
+      {'/themes' => 200, '/themes/dokidoki' => 200, '/themes/hogefuga' => 404}.each do |path, status|
+        get path
+
+        assert_equal(status, last_response.status, path)
+        next unless status == 200
+
+        assert_equal('ラブリンク', JSON.parse(last_response.body).first['title'])
+      end
     end
 
     def test_unknown_singer_is_not_found
