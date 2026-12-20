@@ -207,14 +207,19 @@ module ThemeSongs
     return options
   end
 
+  # ⚠ インストの印はレビューで足すことがある（記事の見出しには無い）ので、比べるときは外す。
+  def plain_title(row)
+    return row['title'].to_s.delete_suffix('（インストゥルメンタル）')
+  end
+
   # スプレッドシートに無い行だけを残し、「新しい曲」か「役割が違う」かを添える。
   def unknown(rows, path)
     known = read_known(path)
-    keys = known.to_set {|row| row.values_at('series', 'role', 'title')}
-    titles = known.to_set {|row| row.values_at('series', 'title')}
-    rows = rows.reject {|row| keys.include?(row.values_at('series', 'role', 'title'))}
+    keys = known.to_set {|row| [row['series'], row['role'], plain_title(row)]}
+    titles = known.to_set {|row| [row['series'], plain_title(row)]}
+    rows = rows.reject {|row| keys.include?([row['series'], row['role'], plain_title(row)])}
     rows.each do |row|
-      row['note'] = titles.include?(row.values_at('series', 'title')) ? '役割が違う' : '新しい曲'
+      row['note'] = titles.include?([row['series'], plain_title(row)]) ? '役割が違う' : '新しい曲'
     end
     return rows
   end

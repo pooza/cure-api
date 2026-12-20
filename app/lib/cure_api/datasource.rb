@@ -49,6 +49,16 @@ module CureAPI
       return matches.one? ? matches.first : nil
     end
 
+    # 作品ごとの主題歌・挿入歌（「プリキュア主題歌一覧」スプレッドシート・#445）。
+    def themes
+      @themes ||= fetch_themes
+    end
+
+    def find_themes(series)
+      series = series.to_s
+      themes.select {|theme| theme[:series] == series}
+    end
+
     # ⚠ 全角・半角と空白を落とすだけ。**表記の同一性の判定はここが唯一の正本**に
     # なるので、利用側でそれぞれ正規化を書かせない。
     def self.normalize_name(value)
@@ -76,19 +86,26 @@ module CureAPI
     end
 
     def fetch_singers
-      url = config['/gas/singers/url'].to_s
-      # ⚠⚠ **未デプロイのまま叩かれたら、HTTP の失敗ではなく設定の誤りとして落とす。**
-      # 「404 が返る」より「まだ用意していない」と言えたほうが、原因がすぐ分かる。
-      if url.empty? || url.include?('REPLACE_ME')
-        raise Ginseng::ConfigError, '/gas/singers/url is not configured (GAS が未デプロイ)'
-      end
-      @http.get("#{url}?action=singers").map do |record|
+      @http.get("#{deployed_url('singers')}?action=singers").map do |record|
         h = record.transform_keys(&:to_sym)
         h[:members] = Array(h[:members])
         # ⚠ 古い GAS（列を足す前のデプロイ）は `nicknames` を返さない。空配列にそろえる。
         h[:nicknames] = Array(h[:nicknames])
         h
       end
+    end
+
+    def fetch_themes
+      url = "#{deployed_url('themes')}?action=themes"
+      @http.get(url).map {|record| record.transform_keys(&:to_sym)}
+    end
+
+    # ⚠⚠ **未デプロイのまま叩かれたら、HTTP の失敗ではなく設定の誤りとして落とす。**
+    # 「404 が返る」より「まだ用意していない」と言えたほうが、原因がすぐ分かる。
+    def deployed_url(name)
+      url = config["/gas/#{name}/url"].to_s
+      return url unless url.empty? || url.include?('REPLACE_ME')
+      raise Ginseng::ConfigError, "/gas/#{name}/url is not configured (GAS が未デプロイ)"
     end
   end
 end

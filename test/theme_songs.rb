@@ -1,5 +1,7 @@
 require File.join(CureAPI::Environment.dir, 'bin/theme_songs.rb')
 
+require 'tempfile'
+
 module CureAPI
   # 主題歌の下書きの道具（#445）の、記事の読み取り。⚠ 記事は取りに行かず、実際の記事にあった形の行を渡す。
   class ThemeSongsTest < TestCase
@@ -37,6 +39,19 @@ module CureAPI
     def test_title_with_brackets
       assert_equal('「笑うが勝ち！」でGO!', rows(';『「笑うが勝ち！」でGO!』', ': 歌 - 五條真由美').first['title'])
       assert_equal('ラブリンク', rows(';「ラブリンク」（第27話 - 第49話）').first['title'])
+    end
+
+    # 🔴 インストの印の有無だけが違う曲を、新しい曲として出さない（どちらの側に付いていても）。
+    def test_unknown_ignores_the_instrumental_mark
+      Tempfile.create('known') do |file|
+        file.write("series\trole\ttitle\nkey\t挿入歌\tA（インストゥルメンタル）\nkey\t挿入歌\tB\n")
+        file.flush
+        rows = [['挿入歌', 'A'], ['挿入歌', 'B（インストゥルメンタル）'], ['ED', 'A'], ['挿入歌', 'C']]
+          .map {|role, title| {'series' => 'key', 'role' => role, 'title' => title}}
+
+        assert_equal([['A', '役割が違う'], ['C', '新しい曲']],
+          ::ThemeSongs.unknown(rows, file.path).map {|row| row.values_at('title', 'note')})
+      end
     end
   end
 end

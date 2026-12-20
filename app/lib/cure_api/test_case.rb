@@ -26,7 +26,7 @@ module CureAPI
 
     # ⚠ `Datasource` はシングルトンでキャッシュを持つ。テスト間で持ち越さない。
     def reset_datasource
-      [:@girls, :@series, :@singers].each do |name|
+      [:@girls, :@series, :@singers, :@themes].each do |name|
         Datasource.instance.instance_variable_set(name, nil)
       end
     end
