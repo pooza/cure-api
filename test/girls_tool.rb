@@ -34,21 +34,19 @@ module CureAPI
       assert_equal('9/11', girl[:cast_birthday])
     end
 
-    # ⚠ main のテストは本物の GAS を引く。列は埋まっていくので、中身ではなく形を見る（#400）。
     def test_favorites
-      @tool.exec.each do |girl|
-        assert_kind_of(Array, girl[:favorites])
-      end
-      assert_include(@tool.exec(['girls', 'arcana'])[:favorites], 'アイス')
+      assert_equal(['歌'], @tool.exec(['girls', 'sword'])[:favorites])
+      assert_equal(['アイス'], @tool.exec(['girls', 'arcana'])[:favorites])
+      # ⚠ 古い GAS は `favorites` を返さない。空配列にそろえる。
+      assert_empty(@tool.exec(['girls', 'black'])[:favorites])
     end
 
-    def test_new_columns
-      girl = @tool.exec(['girls', 'heart'])
+    def test_columns_not_filled_yet
+      girl = @tool.exec(['girls', 'black'])
 
-      [:catchphrase, :color, :motif].each do |key|
-        assert(girl.key?(key))
-        assert_nil(girl[key]) if girl[key].to_s.empty?
-      end
+      assert_nil(girl[:catchphrase])
+      assert_nil(girl[:color])
+      assert_nil(girl[:motif])
     end
 
     def test_calendar

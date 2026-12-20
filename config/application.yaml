@@ -6,17 +6,24 @@ package:
     - tkoishi@b-shock.co.jp
   license: MIT
   url: https://github.com/pooza/cure-api
-  version: 3.1.7
+  version: 3.2.0
 gas:
   girls:
     url: https://script.google.com/macros/s/AKfycbyz2apomjlyawkhLI-XvZveeEPVvLXmGzshHiE9mfsZT8DOOKAwKRQ_CxzfBiv7Qki33A/exec
   # プリキュア歌手辞書。⚠ 未デプロイの間は REPLACE_ME のまま
   # （Datasource が「GAS が未デプロイ」と言って落ちる）。
   # デプロイ手順は docs/datasource-design.md
+  # 旧 MAKOTO の語彙（precure.ml/api/dic/v1/{dic,pron}.json の元）。cure-api は読まない。
+  # ⚠ `rake clasp:dic:deploy` が同じデプロイを更新するために要る。消すと URL が変わる。
+  dic:
+    url: https://script.google.com/macros/s/AKfycbxtvmWF3SorOsucrqLkeldzIepfqRAdIedQMB-kXabnYDcrGoecqr8u2iGI61xieu-j0A/exec
   singers:
     url: https://script.google.com/macros/s/AKfycbyIAUFf0BqmO2xAMQYCC-hZf4Nn8uxgjcqv41xvkv08GPBINbg3Iysc-PoKe9MHKdN4/exec
   series:
     url: https://script.google.com/macros/s/AKfycbxdqh2CNk71V4-5vsiQ0ruEzF9Eu79pzDFyJiQa_GjgSYk9yCTrSo2lGi0wkiGsX_fU/exec
+  # プリキュア主題歌一覧（#445）。⚠ 未デプロイの間は REPLACE_ME のまま（→ docs/datasource-design.md）。
+  themes:
+    url: https://script.google.com/macros/s/AKfycbzdeuoCmyIjyykeWVixKn0Bw49taoB7m-kdk71AmiAGqgMEVMHfl2EmGR7tbAguRisj/exec
 http:
   retry:
     limit: 3
@@ -31,5 +38,6 @@ tools:
   - girls
   - series
   - singers
+  - themes
   - cast
   - help

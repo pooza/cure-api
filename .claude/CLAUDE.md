@@ -7,7 +7,7 @@
 - **技術スタック**: Ruby / Sinatra (ginseng-web) / Puma
 - **データソース**: Google Spreadsheet → GAS (Google Apps Script) → JSON API
 - **リポジトリ**: `pooza/cure-api`（旧名 `mulukhiya-rubicure`、GitHub リネーム済み）
-- **現バージョン**: 3.1.3
+- **現バージョン**: 3.2.0
 
 ## 経緯
 
@@ -115,6 +115,8 @@ sudo service cure_api_puma restart
 | `/singers` | すべてのプリキュア歌手 | JSON |
 | `/singers/index` | プリキュア歌手名の一覧 | JSON |
 | `/singers/:name` | 指定した歌手 | JSON |
+| `/themes` | すべての主題歌・挿入歌 | JSON |
+| `/themes/:series` | 指定したシリーズの主題歌・挿入歌 | JSON |
 | `/cast/calendar` | キャストの誕生日カレンダー | iCalendar |
 
 ## ディレクトリ構成
@@ -137,9 +139,11 @@ config/
   application.yaml # メイン設定（GAS URL、Puma ポート等）
   sample/          # rc.d / systemd / nginx / monit サンプル
 gas/
+  dic/             # GAS ソース (clasp 管理)。旧 MAKOTO の語彙。cure-api 本体は読まない
   girls/           # GAS ソース (clasp 管理)
   series/          # GAS ソース (clasp 管理)
   singers/         # GAS ソース (clasp 管理)
+  themes/          # GAS ソース (clasp 管理)
 docs/
   datasource-design.md  # rubicure gem 脱却の設計メモ・データソース仕様
 ```
@@ -206,6 +210,21 @@ GitHub Actions (`.github/workflows/test.yml`)。
 ### 5. 同期結果の報告
 
 - 現在のブランチ・状態、各確認項目の結果をまとめて報告する
+
+## 規約（コーディング・運用・表記）
+
+⚠ **正本は [pooza/ginseng-style](https://github.com/pooza/ginseng-style)。** ここに書き写さないこと。
+
+| ドキュメント | 内容 |
+| --- | --- |
+| [docs/ruby.md](https://github.com/pooza/ginseng-style/blob/main/docs/ruby.md) | Ruby の書き方。暗黙の return を使わない、テストの `disable?` パターン、文字列のエンコーディング |
+| [docs/workflow.md](https://github.com/pooza/ginseng-style/blob/main/docs/workflow.md) | Issue 駆動・ブランチ・サイズラベル・リリース前レビュー・`ginseng-*` の変更手順 |
+| [docs/writing.md](https://github.com/pooza/ginseng-style/blob/main/docs/writing.md) | 表記規約。用語・パスとキーの書き方・⚠ マーカーの使い方 |
+| [docs/rationale.md](https://github.com/pooza/ginseng-style/blob/main/docs/rationale.md) | なぜ正本化したか |
+
+RuboCop の設定も同じ gem が持つ（`.rubocop.yml` は `inherit_gem` で差分だけ）。⚠ **共通に見える緩和を cure-api 側に足さないこと。** 共通化したい場合は ginseng-style に Issue を立てる。
+
+⚠ このファイルに残すのは、**cure-api 固有の事情だけ**（下記の記載先ルール・デプロイ・依存の判断など）。
 
 ## 情報の記載先ルール
 

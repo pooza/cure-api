@@ -24,7 +24,7 @@ module CureAPI
   end
 
   namespace :clasp do
-    ['girls', 'series', 'singers'].each do |name|
+    ['dic', 'girls', 'series', 'singers', 'themes'].each do |name|
       namespace name do
         gas_dir = File.join(dir, 'gas', name)
 
@@ -62,7 +62,7 @@ module CureAPI
     updated = File.read(config_path).lines.map do |line|
       in_section = true if line.match?(/^\s+#{name}:/)
       if in_section && line.match?(/^\s+\w+:/) &&
-         !line.match?(/^\s+#{name}:/) && !line.match?(/^\s+url:/)
+          !line.match?(/^\s+#{name}:/) && !line.match?(/^\s+url:/)
         in_section = false
       end
       next line unless in_section && line.match?(/^\s+url:/)

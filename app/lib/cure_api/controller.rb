@@ -13,6 +13,8 @@ module CureAPI
       {path: '/singers', description: 'すべてのプリキュア歌手 (JSON)'},
       {path: '/singers/index', description: 'プリキュア歌手名の一覧 (JSON)'},
       {path: '/singers/:name', description: '指定した歌手 (JSON)', example: '/singers/宮本佳那子'},
+      {path: '/themes', description: 'すべての主題歌・挿入歌 (JSON)'},
+      {path: '/themes/:series', description: 'シリーズの主題歌・挿入歌 (JSON)', example: '/themes/dokidoki'},
       {path: '/cast/calendar', description: 'キャストの誕生日カレンダー (iCalendar)'},
     ].freeze
 
@@ -149,6 +151,22 @@ module CureAPI
     get '/singers/:name' do
       tool = Tool.create('singers')
       @renderer.message = tool.singer(params[:name])
+      return @renderer.to_s
+    rescue Ginseng::NotFoundError => e
+      @renderer.status = 404
+      @renderer.message = {error: e.message}
+      return @renderer.to_s
+    end
+
+    get '/themes' do
+      tool = Tool.create('themes')
+      @renderer.message = tool.all
+      return @renderer.to_s
+    end
+
+    get '/themes/:series' do
+      tool = Tool.create('themes')
+      @renderer.message = tool.themes(params[:series])
       return @renderer.to_s
     rescue Ginseng::NotFoundError => e
       @renderer.status = 404
