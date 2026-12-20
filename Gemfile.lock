@@ -229,7 +229,7 @@ GEM
     tilt (2.10.0)
     time (0.5.0)
       date
-    timecop (0.9.11)
+    timecop (0.9.12)
     timeout (0.6.1)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
