@@ -41,6 +41,11 @@ module ThemeSongs
 
   ROLES = {'オープニング' => 'OP', 'エンディング' => 'ED', '挿入歌' => '挿入歌'}.freeze
 
+  # 曲の見出しの題。⚠ 題そのものが「」を含む曲は `『「笑うが勝ち！」でGO!』` と書かれるので、先に見る。
+  TITLES = [/『(「.+?」.*?)』(.*)\z/, /「(.+?)」(.*)\z/].freeze
+  # 歌い手のあとに ` / ` で続く、歌い手でない人（振り付け・編曲など）。⚠ 「人 / 姿（声優）」「コーラス」は残す。
+  OTHER_CREDITS = %r{\s*/\s*[^/]*(?:振り付け|編曲|作詞|作曲)\s*[-：:].*\z}
+
   module_function
 
   def get_json(uri)
@@ -113,7 +118,7 @@ module ThemeSongs
       next unless raw.match?(/\A:?;/)
       role = role_of(line.sub(/「.*/, '')) || role
       # ⚠ 役割がまだ決まらない曲も拾う（説明の文で役割を書く記事がある → `attach_details`）。
-      next unless (matched = line.match(/「(.+?)」(.*)\z/))
+      next unless (matched = TITLES.lazy.filter_map {|pattern| line.match(pattern)}.first)
       period = matched[2][/[（(]([^）)]*話[^）)]*)[）)]/, 1].to_s
       row = {'series' => key, 'role' => role, 'period' => period.strip, 'title' => matched[1].strip}
       rows.push(row.merge('singer' => '', 'line' => index))
@@ -123,7 +128,7 @@ module ThemeSongs
     return rows
   end
 
-  # 曲の行のあとに続く説明から、歌い手（`歌 - …`・`歌：…`・`…による`）を拾う。
+  # 曲の行のあとに続く説明から、歌い手（`歌 - …`・`歌唱 - …`・`歌：…`・`…による`）を拾う。
   # 見出しでも行頭でも役割が決まらなかった曲は、説明の文（「…によるオープニングテーマ」）から決める。
   #
   # ⚠ 説明は `parse` が覚えた行（`line`）から読む。題で探し直すと、同じ題の曲が 2 回
@@ -159,8 +164,8 @@ module ThemeSongs
   end
 
   def singer_in(text)
-    matched = text.match(/歌\s*[-：:]\s*(.+?)(?:、コーラス.*)?\z/)
-    return matched[1].strip if matched
+    matched = text.match(/歌唱?\s*[-：:]\s*(.+?)(?:、コーラス.*)?\z/)
+    return matched[1].sub(OTHER_CREDITS, '').strip if matched
     matched = text.match(/\A:\s*(.+?)による/)
     return matched[1].strip if matched && singer?(matched[1])
     return nil
