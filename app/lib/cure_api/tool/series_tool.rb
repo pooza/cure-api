@@ -25,12 +25,17 @@ module CureAPI
       return s
     end
 
-    def help
+    def endpoints
       return [
-        'bin/cure.rb series - すべてのシリーズ (JSON)',
-        'bin/cure.rb series index - すべてのシリーズの名前 (JSON)',
-        'bin/cure.rb series :name - 指定したシリーズ (JSON)',
-        '  ex) bin/cure.rb series unmarked # ふたりはプリキュアを表示',
+        {path: '/series', description: 'すべてのシリーズ (JSON)'},
+        {path: '/series/index', description: 'すべてのシリーズの名前 (JSON)'},
+        {
+          path: '/series/:name', description: '指定したシリーズ (JSON)',
+          href: '/series/dokidoki', index: '/series/index',
+          cli_examples: [
+            '  ex) bin/cure.rb series unmarked # ふたりはプリキュアを表示',
+          ],
+        },
       ]
     end
   end

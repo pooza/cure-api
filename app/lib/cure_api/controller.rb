@@ -2,50 +2,74 @@ module CureAPI
   class Controller < Sinatra::Base
     set :host_authorization, {permitted_hosts: []}
 
-    ENDPOINTS = [
-      {path: '/girls', description: 'すべてのプリキュア (JSON)'},
-      {path: '/girls/index', description: 'プリキュア名の一覧 (JSON)'},
-      {path: '/girls/:name', description: '指定したプリキュア (JSON)', example: '/girls/cure_black'},
-      {path: '/girls/calendar', description: 'プリキュアの誕生日カレンダー (iCalendar)'},
-      {path: '/series', description: 'すべてのシリーズ (JSON)'},
-      {path: '/series/index', description: 'シリーズ名の一覧 (JSON)'},
-      {path: '/series/:name', description: '指定したシリーズ (JSON)', example: '/series/dokidoki'},
-      {path: '/singers', description: 'すべてのプリキュア歌手 (JSON)'},
-      {path: '/singers/index', description: 'プリキュア歌手名の一覧 (JSON)'},
-      {path: '/singers/:name', description: '指定した歌手 (JSON)', example: '/singers/宮本佳那子'},
-      {path: '/themes', description: 'すべての主題歌・挿入歌 (JSON)'},
-      {path: '/themes/:series', description: 'シリーズの主題歌・挿入歌 (JSON)', example: '/themes/dokidoki'},
-      {path: '/cast/calendar', description: 'キャストの誕生日カレンダー (iCalendar)'},
-    ].freeze
-
     INDEX_STYLE = <<~CSS.freeze
       body { font-family: sans-serif; max-width: 900px; margin: 2em auto; padding: 0 1em; }
-      a[data-endpoint] { cursor: pointer; }
+      select { max-width: 100%; margin-left: 0.5em; }
       pre#result { background: #f4f4f4; padding: 1em; border-radius: 4px;
         overflow-x: auto; white-space: pre-wrap; word-break: break-word; display: none; }
       #endpoint-label { color: #666; font-size: 0.9em; }
     CSS
 
     INDEX_SCRIPT = <<~JS.freeze
-      document.querySelectorAll('a[data-endpoint]').forEach(a => {
-        a.addEventListener('click', async (e) => {
-          e.preventDefault()
-          const path = a.dataset.endpoint
-          const label = document.getElementById('endpoint-label')
-          const result = document.getElementById('result')
-          const url = new URL(path, location.origin).href
-          label.innerHTML = '<a href="' + url + '" target="_blank">' + url + '</a>'
-          result.style.display = 'block'
-          result.textContent = 'Loading...'
-          try {
-            const res = await fetch(path)
-            const ct = res.headers.get('content-type') || ''
-            const text = await res.text()
-            result.textContent = ct.includes('json')
-              ? JSON.stringify(JSON.parse(text), null, 2) : text
-          } catch (err) { result.textContent = 'Error: ' + err.message }
+      let currentRequest = 0
+      async function preview(link) {
+        const request = ++currentRequest
+        const result = document.getElementById('result')
+        const url = document.createElement('a')
+        url.href = link.href
+        url.target = '_blank'
+        url.textContent = link.href
+        document.getElementById('endpoint-label').replaceChildren(url)
+        result.style.display = 'block'
+        result.textContent = 'Loading...'
+        try {
+          const res = await fetch(link.href)
+          const text = await res.text()
+          if (request !== currentRequest) return
+          const ct = res.headers.get('content-type') || ''
+          result.textContent = ct.includes('json')
+            ? JSON.stringify(JSON.parse(text), null, 2) : text
+        } catch (err) {
+          if (request === currentRequest) result.textContent = 'Error: ' + err.message
+        }
+      }
+
+      const indexes = new Map()
+      async function loadPicker(select) {
+        const index = select.dataset.index
+        const link = select.closest('li').querySelector('a')
+        select.hidden = false
+        try {
+          if (!indexes.has(index)) {
+            indexes.set(index, fetch(index).then(res => {
+              if (!res.ok) throw new Error(res.status)
+              return res.json()
+            }))
+          }
+          const names = await indexes.get(index)
+          if (!names.length) throw new Error('empty index')
+          select.replaceChildren(new Option('選択してください', ''))
+          names.forEach(name => select.add(new Option(name, name)))
+          select.options[0].disabled = true
+          select.selectedIndex = 0
+          select.disabled = false
+          select.addEventListener('change', () => {
+            link.href = link.dataset.endpoint.split(':')[0] + encodeURIComponent(select.value)
+            preview(link)
+          })
+        } catch {
+          select.replaceChildren(new Option('一覧を取得できませんでした', ''))
+        }
+      }
+
+      document.querySelectorAll('a[data-endpoint]').forEach(link => {
+        link.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          preview(link)
         })
       })
+      document.querySelectorAll('select[data-index]').forEach(loadPicker)
     JS
 
     before do
@@ -197,11 +221,17 @@ module CureAPI
 
     private
 
+    def endpoint_picker(ep)
+      return '' unless ep[:index]
+      return %(<select data-index="#{ep[:index]}" aria-label="#{ep[:path]}" hidden disabled>) +
+          '<option>読み込み中…</option></select>'
+    end
+
     def index_html
-      items = ENDPOINTS.map do |ep|
-        href = ep[:example] || ep[:path]
-        %(<li><a href="#" data-endpoint="#{href}">) +
-          "#{ep[:path]}</a> &mdash; #{ep[:description]}</li>"
+      items = Tool.all.flat_map(&:endpoints).map do |ep|
+        href = ep[:href] || ep[:path]
+        %(<li><a href="#{href}" data-endpoint="#{ep[:path]}">#{ep[:path]}</a>) +
+          "#{endpoint_picker(ep)} &mdash; #{ep[:description]}</li>"
       end.join("\n      ")
       <<~HTML
         <!DOCTYPE html>

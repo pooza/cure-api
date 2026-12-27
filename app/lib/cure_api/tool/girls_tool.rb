@@ -43,13 +43,18 @@ module CureAPI
       return girl.to_h
     end
 
-    def help
+    def endpoints
       return [
-        'bin/cure.rb girls - すべてのプリキュア (JSON)',
-        'bin/cure.rb girls index - すべてのプリキュアの名前 (JSON)',
-        'bin/cure.rb girls :name - 指定したプリキュア (JSON)',
-        '  ex) bin/cure.rb girls black # キュアブラックを表示',
-        'bin/cure.rb girls calendar - プリキュアの誕生日カレンダー (iCalendar)',
+        {path: '/girls', description: 'すべてのプリキュア (JSON)'},
+        {path: '/girls/index', description: 'すべてのプリキュアの名前 (JSON)'},
+        {
+          path: '/girls/:name', description: '指定したプリキュア (JSON)',
+          href: '/girls/cure_black', index: '/girls/index',
+          cli_examples: [
+            '  ex) bin/cure.rb girls black # キュアブラックを表示',
+          ],
+        },
+        {path: '/girls/calendar', description: 'プリキュアの誕生日カレンダー (iCalendar)'},
       ]
     end
   end

@@ -51,6 +51,36 @@ module CureAPI
       super
     end
 
+    def test_index_has_parameter_pickers
+      get '/'
+
+      assert_equal(200, last_response.status)
+      {
+        '/girls/:name' => '/girls/index',
+        '/series/:name' => '/series/index',
+        '/singers/:name' => '/singers/index',
+        '/themes/:series' => '/series/index',
+      }.each do |path, index|
+        assert_include(last_response.body, %(<select data-index="#{index}" aria-label="#{path}"))
+      end
+    end
+
+    def test_index_and_help_share_descriptions
+      get '/'
+      html = last_response.body
+      get '/help'
+
+      assert_equal(200, last_response.status)
+      assert_include(last_response.body, '  ex) bin/cure.rb girls black')
+      last_response.body.each_line do |line|
+        next unless line.start_with?('bin/cure.rb ')
+
+        command, description = line.chomp.delete_prefix('bin/cure.rb ').split(' - ', 2)
+        assert_include(html, %(data-endpoint="/#{command.tr(' ', '/')}"))
+        assert_include(html, description)
+      end
+    end
+
     # ⚠⚠ **ルートに当たらなければ 404。**ここが 200 に戻ると、利用側は失敗を
     # 検知できないまま壊れたデータを掴む。
     def test_unknown_path_is_not_found
