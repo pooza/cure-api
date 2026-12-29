@@ -19,8 +19,18 @@ module CureAPI
       return contents.join("\n")
     end
 
+    # CLI のヘルプと GET / の一覧で、パスと説明を共有する。
+    def endpoints
+      return []
+    end
+
     def help
-      return ["-- #{self.class} のヘルプは未定義 --"]
+      entries = endpoints
+      return ["-- #{self.class} のヘルプは未定義 --"] if entries.empty?
+      return entries.flat_map do |entry|
+        command = entry[:path].delete_prefix('/').tr('/', ' ')
+        ["bin/cure.rb #{command} - #{entry[:description]}", *entry[:cli_examples]]
+      end
     end
 
     def self.create(name)

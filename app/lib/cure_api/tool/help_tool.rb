@@ -4,8 +4,10 @@ module CureAPI
       return Tool.all.map(&:help).flatten.join("\n")
     end
 
-    def help
-      return ['bin/cure.rb help - ヘルプ']
+    def endpoints
+      return [
+        {path: '/help', description: 'ヘルプ'},
+      ]
     end
 
     private

@@ -23,8 +23,10 @@ module CureAPI
       return ical.to_ical
     end
 
-    def help
-      return ['bin/cure.rb cast calendar - キャストの誕生日カレンダー (iCalendar)']
+    def endpoints
+      return [
+        {path: '/cast/calendar', description: 'キャストの誕生日カレンダー (iCalendar)'},
+      ]
     end
   end
 end

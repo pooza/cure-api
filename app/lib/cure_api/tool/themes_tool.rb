@@ -21,11 +21,16 @@ module CureAPI
       return datasource.find_themes(name)
     end
 
-    def help
+    def endpoints
       return [
-        'bin/cure.rb themes - すべての主題歌・挿入歌 (JSON)',
-        'bin/cure.rb themes :series - 指定したシリーズの主題歌・挿入歌 (JSON)',
-        '  ex) bin/cure.rb themes dokidoki # ドキドキ！プリキュアの曲を表示',
+        {path: '/themes', description: 'すべての主題歌・挿入歌 (JSON)'},
+        {
+          path: '/themes/:series', description: '指定したシリーズの主題歌・挿入歌 (JSON)',
+          href: '/themes/dokidoki', index: '/series/index',
+          cli_examples: [
+            '  ex) bin/cure.rb themes dokidoki # ドキドキ！プリキュアの曲を表示',
+          ]
+        },
       ]
     end
   end
