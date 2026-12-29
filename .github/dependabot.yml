@@ -18,6 +18,11 @@ updates:
   # ginseng-core / ginseng-web の版上げ PR は来ない（手で上げる → Gemfile の冒頭）。
   # ⚠ 変えると ginseng 以外の gem の書き方まで Dependabot が書き換えるので据え置く。
   versioning-strategy: lockfile-only
+  # ⚠ ginseng-* はタグ（ginseng-style は SHA）で固定し、版は手で上げる（→ Gemfile の冒頭・#365）。
+  # 対象に入れておくと、題は ginseng-core なのに中身は別の gem という PR が出る（#396 / #471）うえ、
+  # ginseng-web の確認で Dependabot 自身が TypeError で落ち、毎晩失敗の表示になる（2026-12-24〜）。
+  ignore:
+  - dependency-name: 'ginseng-*'
 # GitHub Actions の更新も受ける。⚠ actions/checkout が v3 のまま 2 年以上放置されていた
 # （Node 16 ランナーは既にサポート外）。バージョン更新を人手で追わない。
 - package-ecosystem: github-actions
