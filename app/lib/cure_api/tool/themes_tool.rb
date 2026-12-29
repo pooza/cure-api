@@ -29,7 +29,7 @@ module CureAPI
           href: '/themes/dokidoki', index: '/series/index',
           cli_examples: [
             '  ex) bin/cure.rb themes dokidoki # ドキドキ！プリキュアの曲を表示',
-          ],
+          ]
         },
       ]
     end

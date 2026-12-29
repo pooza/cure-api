@@ -46,7 +46,7 @@ module CureAPI
           cli_examples: [
             '  ex) bin/cure.rb singers 宮本佳那子 # 姓名の間の空白は有無どちらでも引ける',
             '  ex) bin/cure.rb singers くどまゆ # あだ名でも引ける',
-          ],
+          ]
         },
       ]
     end

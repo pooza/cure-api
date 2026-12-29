@@ -76,6 +76,7 @@ module CureAPI
         next unless line.start_with?('bin/cure.rb ')
 
         command, description = line.chomp.delete_prefix('bin/cure.rb ').split(' - ', 2)
+
         assert_include(html, %(data-endpoint="/#{command.tr(' ', '/')}"))
         assert_include(html, description)
       end

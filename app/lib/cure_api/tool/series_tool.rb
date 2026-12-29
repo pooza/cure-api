@@ -34,7 +34,7 @@ module CureAPI
           href: '/series/dokidoki', index: '/series/index',
           cli_examples: [
             '  ex) bin/cure.rb series unmarked # ふたりはプリキュアを表示',
-          ],
+          ]
         },
       ]
     end

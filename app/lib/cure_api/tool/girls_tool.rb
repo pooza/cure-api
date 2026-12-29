@@ -52,7 +52,7 @@ module CureAPI
           href: '/girls/cure_black', index: '/girls/index',
           cli_examples: [
             '  ex) bin/cure.rb girls black # キュアブラックを表示',
-          ],
+          ]
         },
         {path: '/girls/calendar', description: 'プリキュアの誕生日カレンダー (iCalendar)'},
       ]
