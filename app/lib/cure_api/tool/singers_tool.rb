@@ -36,13 +36,18 @@ module CureAPI
       return s
     end
 
-    def help
+    def endpoints
       return [
-        'bin/cure.rb singers - すべてのプリキュア歌手 (JSON)',
-        'bin/cure.rb singers index - すべてのプリキュア歌手の名前 (JSON)',
-        'bin/cure.rb singers :name - 指定した歌手 (JSON)',
-        '  ex) bin/cure.rb singers 宮本佳那子 # 姓名の間の空白は有無どちらでも引ける',
-        '  ex) bin/cure.rb singers くどまゆ # あだ名でも引ける',
+        {path: '/singers', description: 'すべてのプリキュア歌手 (JSON)'},
+        {path: '/singers/index', description: 'すべてのプリキュア歌手の名前 (JSON)'},
+        {
+          path: '/singers/:name', description: '指定した歌手 (JSON)',
+          href: '/singers/宮本佳那子', index: '/singers/index',
+          cli_examples: [
+            '  ex) bin/cure.rb singers 宮本佳那子 # 姓名の間の空白は有無どちらでも引ける',
+            '  ex) bin/cure.rb singers くどまゆ # あだ名でも引ける',
+          ]
+        },
       ]
     end
   end
